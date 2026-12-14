@@ -6,6 +6,7 @@
 import { lawDataCache, lawSearchCache } from './cache.js';
 import type { EgovLawSearchResult, EgovLawData } from './types.js';
 import { resolveLawName } from './law-registry.js';
+import { searchLawsByTitle } from './egov-text-search.js';
 import { extractLawTitle } from './egov-parser.js';
 import { ExternalApiError, NotFoundError } from './errors.js';
 
@@ -152,33 +153,30 @@ export async function searchLaws(
   limit: number = 10,
   lawType?: string
 ): Promise<EgovLawSearchResult[]> {
-  const clampedLimit = Math.min(Math.max(limit, 1), 100);
-  const cacheKey = `${keyword}|${clampedLimit}|${lawType ?? ''}`;
+  const cacheKey = `title:${keyword}|${limit}|${lawType ?? ''}`;
   const cached = lawSearchCache.get(cacheKey);
   if (cached) {
     return JSON.parse(cached);
   }
 
-  const params = new URLSearchParams({
-    keyword,
-    limit: String(clampedLimit),
-    response_format: 'json',
-  });
-  if (lawType) {
-    params.set('law_type', lawType);
+  // /laws には keyword という引数は無い。渡すと黙って無視され、明治の太政官布告から全件が返る
+  // （2026-12-14 に判明）。法令名・略称の部分一致は law_title。関連の高い順への並べ替えと、
+  // かなだけの言葉の読み検索は egov-text-search.ts（8本共通）が行う。
+  let results = await searchLawsByTitle<EgovLawSearchResult>(keyword, { limit, lawType });
+
+  // 略称（例: 措法）なら、正式名称で探した結果を先頭に足す。
+  // 言葉どおりの結果も残すため、正式名称の分は枠の半分までにする。
+  const { name } = resolveLawName(keyword);
+  if (name && name !== keyword) {
+    const own = results;
+    const aliased = await searchLawsByTitle<EgovLawSearchResult>(name, { limit, lawType });
+    const room = own.length > 0 ? Math.ceil(limit / 2) : limit;
+    const head = aliased.slice(0, room);
+    const seen = new Set(head.map((r) => r.law_info.law_id));
+    const rest = own.filter((r) => !seen.has(r.law_info.law_id));
+    const extra = aliased.slice(room).filter((r) => !rest.some((o) => o.law_info.law_id === r.law_info.law_id));
+    results = [...head, ...rest, ...extra].slice(0, limit);
   }
-
-  await rateLimit();
-  const url = `${EGOV_API_BASE}/laws?${params}`;
-  const res = await egovFetch(url);
-
-  if (!res.ok) {
-    throw new ExternalApiError(`e-Gov API 検索エラー: ${res.status} ${res.statusText}`);
-  }
-
-  const json = await safeJsonParse(res);
-  const rawLaws = (json as Record<string, unknown>).laws;
-  const results = (Array.isArray(rawLaws) ? rawLaws : []) as EgovLawSearchResult[];
 
   lawSearchCache.set(cacheKey, JSON.stringify(results));
 
