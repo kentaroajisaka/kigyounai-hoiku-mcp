@@ -101,7 +101,7 @@ export interface KasanTankaEntry {
   kubun: string;
   /** 金額（円） */
   kingaku: number;
-  /** 単位 (例: "月額", "年額", "日額") */
+  /** 単位。要綱の見出しの言い方のまま (例: "１事業当たり年額", "１人当たり月額", "児童１人当たり日額") */
   tani: string;
   /** 備考 */
   biko?: string;

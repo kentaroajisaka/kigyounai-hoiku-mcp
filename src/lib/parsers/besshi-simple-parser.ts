@@ -217,7 +217,19 @@ export function parseBesshi10(text: string): { entries: IryoutekiCareEntry[]; wa
       const context = lines.slice(Math.max(0, i - 3), i + 1).join(' ');
       let komoku = '医療的ケア児保育支援加算';
 
-      if (context.includes('看護師等を配置') && !context.includes('複数')) {
+      // 「…看護師等を複数配置している場合\nは、年額 5,290,000 円を、認定特定行為業務従事者である保育士等を
+      //  複数配置している場合\nは、年額 4,950,000 円を加算する。」のように1文に2つの額が並ぶので、
+      // 額の直前に書かれた配置の種類で見分ける
+      const before = (lines.slice(Math.max(0, i - 3), i).join(' ') + ' ' + lines[i].slice(0, lines[i].indexOf('年額')))
+        .replace(/\s+/g, '');
+      const lastKango = before.lastIndexOf('看護師等を複数配置');
+      const lastHoiku = before.lastIndexOf('保育士等を複数配置');
+
+      if (lastKango >= 0 || lastHoiku >= 0) {
+        komoku = lastHoiku > lastKango
+          ? '①認定特定行為業務従事者追加配置（2名以上受入）'
+          : '①看護師等追加配置（2名以上受入）';
+      } else if (context.includes('看護師等を配置') && !context.includes('複数')) {
         komoku = '①看護師等配置（1名受入）';
       } else if (context.includes('認定特定行為業務従事者') && !context.includes('複数')) {
         komoku = '①認定特定行為業務従事者配置（1名受入）';
