@@ -5,10 +5,10 @@ import { searchLaw } from '../lib/services/law-service.js';
 export function registerSearchLawTool(server: McpServer) {
   server.tool(
     'search_law',
-    '企業主導型保育に関連する法令をキーワードで検索する。法令名が分からない場合に使用。e-Gov法令API v2を使用。',
+    '企業主導型保育に関連する法令を題名（法令名・略称の一部でも可）で検索し、law_id を返す。法令名がはっきりしないときに使う。条番号が分からない条文を本文の言葉で探すときは search_law_text を使う。e-Gov法令API v2を使用。',
     {
       keyword: z.string().trim().min(1).describe(
-        '検索キーワード。例: "児童福祉", "保育", "認可外", "子育て支援"'
+        '法令名・略称の一部。例: "児童福祉", "子ども・子育て支援", "児童虐待"'
       ),
       law_type: z.enum(['Act', 'CabinetOrder', 'MinisterialOrdinance']).optional().describe(
         '法令種別で絞り込み。Act=法律, CabinetOrder=政令（施行令）, MinisterialOrdinance=省令（施行規則/基準）'
