@@ -204,7 +204,7 @@ export function createServer(): McpServer {
   const server = new McpServer(
     {
       name: 'kigyounai-hoiku-mcp',
-      version: '0.4.0',
+      version: '0.4.1',
     },
     {
       instructions: INSTRUCTIONS,
