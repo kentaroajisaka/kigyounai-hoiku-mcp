@@ -196,7 +196,7 @@ function formatKasanTable(entries: KasanTankaEntry[]): string {
   lines.push('|--------|----------|------|------|------|');
   for (const e of entries) {
     lines.push(
-      `| ${e.kasanName} | ${e.kubun} | ${e.kingaku.toLocaleString()}円 | ${e.tani} | ${e.biko ?? ''} |`,
+      `| ${e.kasanName} | ${e.kubun} | ${e.kingaku > 0 ? `${e.kingaku.toLocaleString()}円` : '—'} | ${e.tani || '—'} | ${e.biko ?? ''} |`,
     );
   }
   return lines.join('\n');
